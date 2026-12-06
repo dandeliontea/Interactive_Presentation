@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Інтерактивна вправа: Створюємо плакат в AutoDraw (5 клас)</title>
+  <style>
+    :root {
+      --bg: #f3f7ff;
+      --card: #ffffff;
+      --primary: #1a73e8;       /* AutoDraw blue */
+      --primary-dark: #1357b3;
+      --accent: #ff6d00;        /* Warm poster orange */
+      --accent-dark: #d95a00;
+      --mint: #00a878;
+      --success: #1e9e68;
+      --success-bg: #e3fcef;
+      --error: #dc2626;
+      --error-bg: #fee2e2;
+      --warn-bg: #fef3c7;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #dbe3ef;
+      --shadow: 0 8px 26px rgba(30, 41, 59, 0.08);
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", "Ubuntu", "Roboto", Arial, sans-serif;
+      background: linear-gradient(135deg, #e8f1ff 0%, #f0fdf4 55%, #fff7ed 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px 14px 40px;
+      line-height: 1.5;
+    }
+
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .top-bar {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 15px 22px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 16px;
+      border-top: 5px solid var(--primary);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #2563eb, #06b6d4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 22px;
+      box-shadow: 0 4px 12px rgba(26, 115, 232, 0.28);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.22rem;
+      line-height: 1.2;
+    }
+
+    .brand p {
+      font-size: 0.87rem;
+      color: var(--muted);
+    }
+
+    .stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill.score {
+      background: var(--warn-bg);
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    /* Stepper */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .step-tab {
+      background: rgba(255, 255, 255, 0.78);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--muted);
+      transition: all 0.25s ease;
+    }
+
+    .step-tab.active {
+      background: var(--card);
+      border-color: var(--primary);
+      color: var(--primary-dark);
+      box-shadow: 0 4px 14px rgba(26, 115, 232, 0.14);
+    }
+
+    .step-tab.done {
+      background: var(--success-bg);
+      border-color: var(--success);
+      color: #0f5c3b;
+    }
+
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.88rem;
+      flex-shrink: 0;
+    }
+
+    .step-tab.active .step-num { background: var(--primary); color: #fff; }
+    .step-tab.done .step-num { background: var(--success); color: #fff; }
+
+    /* Card */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      animation: fadeIn 0.3s ease;
+    }
+
+    .hidden { display: none !important; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.75); }
+      75% { transform: scale(1.05); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    .shake { animation: shake 0.38s ease; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 12px;
+      border: none;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(26, 115, 232, 0.28);
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(255, 109, 0, 0.28);
+    }
+    .btn-accent:hover { background: var(--accent-dark); }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 2px solid var(--border);
+    }
+    .btn-outline:hover { background: #f8fafc; border-color: #cbd5e1; }
+
+    /* Welcome */
+    .welcome-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .welcome-title {
+      font-size: 1.7rem;
+      margin-bottom: 10px;
+      line-height: 1.25;
+    }
+
+    .welcome-title span { color: var(--primary); }
+
+    .welcome-list {
+      list-style: none;
+      margin: 16px 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .welcome-list li {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.96rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .name-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .name-input {
+      flex: 1;
+      min-width: 210px;
+      padding: 12px 15px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      font-size: 1rem;
+      outline: none;
+    }
+    .name-input:focus { border-color: var(--primary); }
+
+    /* Task Banner & Feedback */
+    .task-banner {
+      background: #eff6ff;
+      border: 2px solid #bfdbfe;
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .mascot {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid #93c5fd;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      flex-shrink: 0;
+    }
+
+    .task-banner h2 {
+      font-size: 1.05rem;
+      color: #1e3a8a;
+      margin-bottom: 2px;
+    }
+
+    .task-banner p {
+      font-size: 0.96rem;
+      color: var(--text);
+    }
+
+    .feedback {
+      min-height: 46px;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-top: 14px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .feedback.ok {
+      background: var(--success-bg);
+      border-color: #6ee7b7;
+      color: #065f46;
+    }
+
+    .feedback.err {
+      background: var(--error-bg);
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+
+    /* ================= STAGE 1: AUTODRAW TOOLBAR MOCKUP ================= */
+    .ad-window {
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #f1f5f9;
+      user-select: none;
+    }
+
+    .ad-topbar {
+      background: #ffffff;
+      border-bottom: 1px solid #cbd5e1;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .ad-hamburger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+      color: var(--text);
+      transition: all 0.18s ease;
+    }
+
+    .ad-hamburger:hover {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .ad-suggest-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-weight: 700;
+      overflow-x: auto;
+    }
+
+    .ad-suggest-chip {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 1rem;
+    }
+
+    .ad-workspace {
+      display: grid;
+      grid-template-columns: 205px 1fr;
+      min-height: 330px;
+    }
+
+    .ad-leftbar {
+      background: #ffffff;
+      border-right: 1px solid #cbd5e1;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .ad-tool {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 2px solid #e2e8f0;
+      background: #f8fafc;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--text);
+      text-align: left;
+      transition: all 0.18s ease;
+    }
+
+    .ad-tool:hover {
+      border-color: var(--primary);
+      background: #eff6ff;
+      transform: translateX(2px);
+    }
+
+    .ad-tool .ico {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .ad-tool.found, .ad-hamburger.found {
+      border-color: var(--success);
+      background: var(--success-bg);
+      color: #065f46;
+    }
+
+    .ad-tool.wrong-hit, .ad-hamburger.wrong-hit {
+      border-color: var(--error);
+      background: var(--error-bg);
+    }
+
+    .ad-canvas-demo {
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #e2e8f0;
+    }
+
+    .ad-paper-demo {
+      background: #ffffff;
+      width: 100%;
+      max-width: 390px;
+      aspect-ratio: 4 / 3;
+      border-radius: 10px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      text-align: center;
+      color: var(--muted);
+      gap: 10px;
+    }
+
+    /* ================= STAGE 2: TRUE / FALSE DETECTIVE ================= */
+    .tf-progress {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tf-dot {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      transition: background 0.3s ease;
+    }
+    .tf-dot.done { background: var(--success); }
+    .tf-dot.current { background: var(--primary); }
+
+    .statement-box {
+      background: #f8fafc;
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 26px 22px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .statement-badge {
+      display: inline-block;
+      background: #dbeafe;
+      color: #1e40af;
+      font-weight: 800;
+      font-size: 0.82rem;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .statement-text {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text);
+      max-width: 680px;
+      margin: 0 auto 18px;
+    }
+
+    .tf-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .tf-btn {
+      min-width: 190px;
+      padding: 14px 22px;
+      border-radius: 14px;
+      border: 2px solid var(--border);
+      background: #fff;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.18s ease;
+    }
+
+    .tf-btn.yes:hover:not(:disabled) {
+      border-color: var(--success);
+      background: var(--success-bg);
+      color: #065f46;
+    }
+
+    .tf-btn.no:hover:not(:disabled) {
+      border-color: var(--error);
+      background: var(--error-bg);
+      color: #991b1b;
+    }
+
+    .tf-btn:disabled { opacity: 0.7; cursor: default; }
+
+    /* ================= STAGE 3: MINI AUTODRAW SIMULATOR ================= */
+    .sim-shell {
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #e2e8f0;
+    }
+
+    .sim-top {
+      background: #fff;
+      border-bottom: 1px solid #cbd5e1;
+      padding: 10px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .sim-btn {
+      background: #fff;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+    }
+
+    .sim-btn:hover {
+      border-color: var(--primary);
+      background: #eff6ff;
+      transform: translateY(-1px);
+    }
+
+    .sim-btn.done-step {
+      border-color: var(--success);
+      background: var(--success-bg);
+      color: #065f46;
+    }
+
+    .sim-btn.dl-btn {
+      margin-left: auto;
+      background: #fff7ed;
+      border-color: #fb923c;
+      color: #9a3412;
+    }
+
+    /* "Do you mean:" Interactive bar */
+    .do-you-mean-bar {
+      background: #eef6ff;
+      border-bottom: 2px solid #93c5fd;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .dym-label {
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: #1e40af;
+    }
+
+    .dym-option {
+      background: #fff;
+      border: 2px solid #93c5fd;
+      border-radius: 10px;
+      padding: 6px 12px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+    }
+
+    .dym-option:hover {
+      background: #dbeafe;
+      transform: scale(1.04);
+    }
+
+    .sim-stage {
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 360px;
+    }
+
+    .poster-canvas {
+      background: #ffffff;
+      width: 440px;
+      height: 270px;
+      border-radius: 10px;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16);
+      position: relative;
+      overflow: hidden;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      transition: width 0.45s ease, height 0.45s ease, background 0.45s ease;
+    }
+
+    .poster-canvas.vertical {
+      width: 265px;
+      height: 360px;
+    }
+
+    .poster-canvas.eco-bg {
+      background: linear-gradient(180deg, #dff5ff 0%, #e6ffed 65%, #bbf7d0 100%);
+    }
+
+    .poster-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      color: #94a3b8;
+      font-weight: 700;
+      font-size: 0.95rem;
+      pointer-events: none;
+    }
+
+    .poster-title {
+      font-size: 1.32rem;
+      font-weight: 900;
+      color: #065f46;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.86);
+      border: 2px solid #34d399;
+      border-radius: 12px;
+      padding: 8px 12px;
+      width: 100%;
+      line-height: 1.2;
+      animation: popIn 0.35s ease;
+      z-index: 2;
+    }
+
+    .poster-art {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+      animation: popIn 0.35s ease;
+    }
+
+    .poster-footer-tag {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #047857;
+      background: #ffffffcc;
+      padding: 4px 12px;
+      border-radius: 999px;
+      z-index: 2;
+      animation: popIn 0.35s ease;
+    }
+
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .q-chip {
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .q-chip.current {
+      background: #dbeafe;
+      color: #1e40af;
+      border-color: #93c5fd;
+    }
+
+    .q-chip.done {
+      background: var(--success-bg);
+      color: #065f46;
+      border-color: #6ee7b7;
+    }
+
+    /* Download Preview Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.86);
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .modal-card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 24px;
+      max-width: 440px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    .file-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #e3fcef;
+      border: 2px solid #6ee7b7;
+      color: #065f46;
+      font-weight: 800;
+      padding: 8px 16px;
+      border-radius: 12px;
+      margin: 12px 0 16px;
+    }
+
+    /* Certificate */
+    .cert-box {
+      background: linear-gradient(135deg, #f0f9ff 0%, #f0fdf4 100%);
+      border: 4px double #1a73e8;
+      border-radius: 20px;
+      padding: 28px 22px;
+      text-align: center;
+    }
+
+    .stars-row {
+      font-size: 2.5rem;
+      letter-spacing: 8px;
+      margin: 8px 0 6px;
+    }
+
+    .cert-name {
+      font-size: 1.65rem;
+      color: var(--primary-dark);
+      font-weight: 800;
+      margin: 8px 0;
+    }
+
+    .cert-stats {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin: 18px 0 22px;
+    }
+
+    .stat-tile {
+      background: #fff;
+      border: 1px solid #bfdbfe;
+      border-radius: 14px;
+      padding: 12px 18px;
+      min-width: 135px;
+    }
+
+    .stat-tile .val {
+      font-size: 1.35rem;
+      font-weight: 800;
+    }
+
+    .stat-tile .lbl {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .action-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 740px) {
+      .welcome-grid, .stepper, .ad-workspace {
+        grid-template-columns: 1fr;
+      }
+      .ad-leftbar {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border-right: none;
+        border-bottom: 1px solid #cbd5e1;
+      }
+      .sim-btn.dl-btn { margin-left: 0; }
+      .poster-canvas { width: 100%; max-width: 340px; }
+      .poster-canvas.vertical { width: 240px; height: 330px; }
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .top-bar, .stepper, .action-row { display: none !important; }
+      .card { box-shadow: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🎨</div>
+        <div>
+          <h1>Створюємо плакат в AutoDraw</h1>
+          <p>Інтерактивна вправа до теми 5.2 • 5 клас</p>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="pill score">⭐ Бали: <span id="scoreDisplay">0</span></div>
+        <div class="pill">🎯 Етап: <span id="stageDisplay">Старт</span></div>
+      </div>
+    </header>
+
+    <!-- Progress Stepper -->
+    <nav class="stepper" aria-label="Етапи вправи">
+      <div class="step-tab" id="tab-1">
+        <span class="step-num">1</span>
+        <span>Панель AutoDraw</span>
+      </div>
+      <div class="step-tab" id="tab-2">
+        <span class="step-num">2</span>
+        <span>Секрети плаката</span>
+      </div>
+      <div class="step-tab" id="tab-3">
+        <span class="step-num">3</span>
+        <span>Створи постер</span>
+      </div>
+    </nav>
+
+    <!-- SCREEN 0: WELCOME -->
+    <section class="card" id="screen-welcome">
+      <div class="welcome-grid">
+        <div>
+          <h2 class="welcome-title">Готовий створити крутий плакат в <span>AutoDraw</span>?</h2>
+          <p>Пройди 3 короткі місії, щоб запам'ятати всі інструменти «розумного» редактора та підготуватися до практичної роботи!</p>
+          <ul class="welcome-list">
+            <li>✨ <strong>Етап 1:</strong> Знайди потрібні кнопки на панелі AutoDraw.</li>
+            <li>🔍 <strong>Етап 2:</strong> Перевір себе у грі «Так чи Ні» про правила плаката.</li>
+            <li>🌍 <strong>Етап 3:</strong> Збери власний екоплакат і збережи його у PNG!</li>
+          </ul>
+          <div class="name-row">
+            <input type="text" id="studentNameInput" class="name-input" placeholder="Введи своє ім'я та прізвище (необов'язково)" maxlength="45">
+            <button class="btn btn-primary" id="startBtn">Почати вправу ▶</button>
+          </div>
+        </div>
+        <div style="text-align:center;">
+          <!-- Inline SVG: Vertical Poster + Magic Pencil -->
+          <svg viewBox="0 0 240 230" width="220" height="210" role="img" aria-label="Плакат і чарівний олівець AutoDraw">
+            <rect x="44" y="14" width="136" height="190" rx="14" fill="#ffffff" stroke="#1a73e8" stroke-width="5"/>
+            <rect x="54" y="24" width="116" height="170" rx="8" fill="#e6ffed"/>
+            <rect x="64" y="34" width="96" height="24" rx="6" fill="#1a73e8"/>
+            <rect x="76" y="43" width="72" height="6" rx="3" fill="#ffffff"/>
+            <!-- Planet / nature icon -->
+            <circle cx="112" cy="112" r="34" fill="#38bdf8"/>
+            <path d="M92 104 Q108 92 122 106 Q132 118 118 134 Q100 136 90 120 Z" fill="#22c55e"/>
+            <circle cx="136" cy="84" r="10" fill="#facc15"/>
+            <!-- Bottom lines -->
+            <rect x="74" y="162" width="76" height="8" rx="4" fill="#34d399"/>
+            <rect x="88" y="176" width="48" height="6" rx="3" fill="#94a3b8"/>
+            <!-- Magic Pencil -->
+            <g transform="translate(154,116) rotate(-32)">
+              <rect x="0" y="0" width="18" height="64" rx="4" fill="#ff6d00"/>
+              <polygon points="0,64 18,64 9,82" fill="#fde68a"/>
+              <polygon points="6,76 12,76 9,82" fill="#1e293b"/>
+              <rect x="0" y="0" width="18" height="10" rx="2" fill="#fb7185"/>
+            </g>
+            <!-- Sparkles -->
+            <polygon points="196,64 200,74 210,78 200,82 196,92 192,82 182,78 192,74" fill="#facc15"/>
+            <polygon points="214,104 216,110 222,112 216,114 214,120 212,114 206,112 212,110" fill="#38bdf8"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 1: AUTODRAW INTERFACE EXPLORER -->
+    <section class="card hidden" id="screen-stage1">
+      <div class="task-banner">
+        <div class="mascot" aria-hidden="true">✏️</div>
+        <div>
+          <h2>Етап 1 з 3 • Знайди інструмент AutoDraw (<span id="s1Counter">1</span>/5)</h2>
+          <p id="s1Prompt">Натисни на потрібний інструмент у вікні AutoDraw!</p>
+        </div>
+      </div>
+
+      <div class="ad-window">
+        <div class="ad-topbar">
+          <button class="ad-hamburger" id="btn-menu" data-tool="menu">☰ Меню</button>
+          <div class="ad-suggest-strip">
+            <span>Do you mean:</span>
+            <span class="ad-suggest-chip">🌳</span>
+            <span class="ad-suggest-chip">🌍</span>
+            <span class="ad-suggest-chip">☀️</span>
+            <span class="ad-suggest-chip">🚲</span>
+            <span class="ad-suggest-chip">⭐</span>
+          </div>
+        </div>
+
+        <div class="ad-workspace">
+          <div class="ad-leftbar">
+            <button class="ad-tool" id="btn-select" data-tool="select">
+              <span class="ico">↖️</span><span>Select</span>
+            </button>
+            <button class="ad-tool" id="btn-autodraw" data-tool="autodraw">
+              <span class="ico">✨</span><span>AutoDraw</span>
+            </button>
+            <button class="ad-tool" id="btn-draw" data-tool="draw">
+              <span class="ico">✏️</span><span>Draw</span>
+            </button>
+            <button class="ad-tool" id="btn-type" data-tool="type">
+              <span class="ico"><strong>T</strong></span><span>Type</span>
+            </button>
+            <button class="ad-tool" id="btn-fill" data-tool="fill">
+              <span class="ico">🪣</span><span>Fill</span>
+            </button>
+            <button class="ad-tool" id="btn-shape" data-tool="shape">
+              <span class="ico">🔺</span><span>Shape</span>
+            </button>
+            <button class="ad-tool" id="btn-undo" data-tool="undo">
+              <span class="ico">↩️</span><span>Undo</span>
+            </button>
+          </div>
+
+          <div class="ad-canvas-demo">
+            <div class="ad-paper-demo">
+              <svg viewBox="0 0 140 100" width="130" height="92" aria-hidden="true">
+                <rect x="8" y="8" width="124" height="84" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="6 4" stroke-width="2"/>
+                <path d="M35 66 Q52 24 70 62 T106 38" fill="none" stroke="#1a73e8" stroke-width="4" stroke-linecap="round"/>
+                <circle cx="106" cy="38" r="5" fill="#ff6d00"/>
+              </svg>
+              <div style="font-size:0.9rem;font-weight:700;color:#475569;">
+                Полотно AutoDraw (autodraw.com)
+              </div>
+              <div style="font-size:0.82rem;">
+                Шукай правильну кнопку зліва або у верхньому куті!
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="feedback" id="s1Feedback">
+        <span>👆 Прочитай завдання вгорі й натисни на правильний інструмент.</span>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: TRUE / FALSE RULES -->
+    <section class="card hidden" id="screen-stage2">
+      <div class="task-banner">
+        <div class="mascot" aria-hidden="true">🔍</div>
+        <div>
+          <h2>Етап 2 з 3 • Детектив плакатів (<span id="s2Counter">1</span>/5)</h2>
+          <p>Визнач, чи правильне твердження про створення плакатів та роботу в AutoDraw!</p>
+        </div>
+      </div>
+
+      <div class="tf-progress" id="tfDots">
+        <div class="tf-dot current"></div>
+        <div class="tf-dot"></div>
+        <div class="tf-dot"></div>
+        <div class="tf-dot"></div>
+        <div class="tf-dot"></div>
+      </div>
+
+      <div class="statement-box" id="statementBox">
+        <div class="statement-badge" id="statementNum">Твердження 1 з 5</div>
+        <div class="statement-text" id="statementText">...</div>
+        <div class="tf-buttons">
+          <button class="tf-btn yes" id="btnTrue">✅ Так, це правда</button>
+          <button class="tf-btn no" id="btnFalse">❌ Ні, це помилка</button>
+        </div>
+      </div>
+
+      <div class="feedback" id="s2Feedback">
+        <span>🤔 Обери «Так» або «Ні»!</span>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: MINI AUTODRAW POSTER BUILDER -->
+    <section class="card hidden" id="screen-stage3">
+      <div class="task-banner">
+        <div class="mascot" aria-hidden="true">🌍</div>
+        <div>
+          <h2>Етап 3 з 3 • Практикум «Створи екоплакат»</h2>
+          <p id="s3Prompt">Виконай 5 кроків по черзі, як у справжньому AutoDraw!</p>
+        </div>
+      </div>
+
+      <div class="sim-shell">
+        <div class="sim-top">
+          <button class="sim-btn" id="sim-orient" data-step="orient">☰ Start Over (Вертикальний)</button>
+          <button class="sim-btn" id="sim-fill" data-step="fill">🪣 Fill (Фон)</button>
+          <button class="sim-btn" id="sim-autodraw" data-step="autodraw">✨ AutoDraw (Ескіз)</button>
+          <button class="sim-btn" id="sim-type" data-step="type"><strong>T</strong> Type (Заголовок)</button>
+          <button class="sim-btn dl-btn" id="sim-download" data-step="download">💾 ☰ → Download (PNG)</button>
+        </div>
+
+        <!-- Appears during step 3 after rough sketch -->
+        <div class="do-you-mean-bar hidden" id="dymBar">
+          <span class="dym-label">✨ Do you mean:</span>
+          <button class="dym-option" data-choice="wrong1">🚗 Авто</button>
+          <button class="dym-option" data-choice="correct">🌍 Планета і дерево</button>
+          <button class="dym-option" data-choice="wrong2">🍕 Піца</button>
+        </div>
+
+        <div class="sim-stage">
+          <div class="poster-canvas" id="posterCanvas">
+            <div class="poster-placeholder" id="posterPlaceholder">
+              Широкий білий аркуш.<br>Почни з меню ☰ Start Over, щоб зробити його вертикальним!
+            </div>
+
+            <div class="poster-title hidden" id="posterTitle">
+              БЕРЕЖІМО ПРИРОДУ!
+            </div>
+
+            <div class="poster-art hidden" id="posterSketch">
+              <!-- Rough mouse doodle before AI fix -->
+              <svg viewBox="0 0 180 150" width="160" height="135" aria-label="Ескіз мишкою">
+                <path d="M55 95 C40 60 65 30 98 36 C130 42 136 82 115 106 C92 126 62 118 55 95 Z" fill="none" stroke="#334155" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 0"/>
+                <path d="M72 62 Q88 52 94 74 Q82 90 68 78" fill="none" stroke="#334155" stroke-width="3.5" stroke-linecap="round"/>
+                <path d="M126 112 L126 78 M126 80 C112 72 118 54 134 56 C148 58 148 76 132 82" fill="none" stroke="#334155" stroke-width="3.5" stroke-linecap="round"/>
+              </svg>
+            </div>
+
+            <div class="poster-art hidden" id="posterFinalArt">
+              <!-- Clean colorful vector art after choosing "Do you mean" -->
+              <svg viewBox="0 0 210 175" width="195" height="162" aria-label="Готова векторна ілюстрація планети та дерева">
+                <!-- Sun -->
+                <circle cx="172" cy="34" r="18" fill="#facc15"/>
+                <g stroke="#f59e0b" stroke-width="3" stroke-linecap="round">
+                  <line x1="172" y1="7" x2="172" y2="12"/>
+                  <line x1="172" y1="56" x2="172" y2="61"/>
+                  <line x1="145" y1="34" x2="150" y2="34"/>
+                  <line x1="194" y1="34" x2="199" y2="34"/>
+                </g>
+                <!-- Earth -->
+                <circle cx="88" cy="96" r="54" fill="#38bdf8" stroke="#0284c7" stroke-width="3"/>
+                <path d="M56 76 Q78 58 102 72 Q112 90 96 106 Q74 114 60 98 Z" fill="#22c55e"/>
+                <path d="M104 110 Q122 104 132 118 Q120 138 102 134 Z" fill="#22c55e"/>
+                <circle cx="72" cy="84" r="4" fill="#0f172a"/>
+                <circle cx="96" cy="84" r="4" fill="#0f172a"/>
+                <path d="M77 95 Q84 103 91 95" fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                <!-- Tree next to Earth -->
+                <rect x="150" y="114" width="12" height="36" rx="3" fill="#92400e"/>
+                <circle cx="156" cy="100" r="22" fill="#16a34a"/>
+                <circle cx="142" cy="108" r="15" fill="#22c55e"/>
+                <circle cx="170" cy="108" r="15" fill="#22c55e"/>
+              </svg>
+            </div>
+
+            <div class="poster-footer-tag hidden" id="posterTag">
+              Створено в AutoDraw • 5 клас
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chips-row">
+        <span class="q-chip current" id="chip-0">1. Вертикальний аркуш</span>
+        <span class="q-chip" id="chip-1">2. Залити фон (Fill)</span>
+        <span class="q-chip" id="chip-2">3. Малюнок (AutoDraw)</span>
+        <span class="q-chip" id="chip-3">4. Заголовок (Type)</span>
+        <span class="q-chip" id="chip-4">5. Зберегти (Download)</span>
+      </div>
+
+      <div class="feedback" id="s3Feedback">
+        <span>🛠️ Натискай інструменти по порядку — підказка завжди підкаже наступний крок!</span>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: FINAL CERTIFICATE -->
+    <section class="card hidden" id="screen-result">
+      <div class="cert-box">
+        <div style="font-size:0.88rem;font-weight:800;color:#1a73e8;letter-spacing:0.08em;text-transform:uppercase;">
+          Сертифікат юного дизайнера
+        </div>
+        <div class="stars-row" id="finalStars">⭐⭐⭐</div>
+        <h2 style="font-size:1.42rem;">Вітаємо з успішним проходженням вправи!</h2>
+        <div class="cert-name" id="certStudentName">Учень / Учениця 5 класу</div>
+        <p style="max-width:560px;margin:0 auto;color:#475569;">
+          Ти знаєш головні правила створення плакатів та вмієш працювати з усіма основними інструментами <strong>AutoDraw</strong>: від заливки фону й «розумного олівця» до збереження готового постера у форматі PNG!
+        </p>
+
+        <div class="cert-stats">
+          <div class="stat-tile">
+            <div class="val" id="finalScore">0 / 150</div>
+            <div class="lbl">Набрано балів</div>
+          </div>
+          <div class="stat-tile">
+            <div class="val" id="finalMistakes">0</div>
+            <div class="lbl">Помилок</div>
+          </div>
+          <div class="stat-tile">
+            <div class="val" id="finalRank">Супер!</div>
+            <div class="lbl">Твій рівень</div>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button class="btn btn-outline" onclick="window.print()">🖨️ Роздрукувати сертифікат</button>
+          <button class="btn btn-primary" id="restartBtn">🔄 Пройти ще раз</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Download Confirmation Modal -->
+  <div class="modal-overlay hidden" id="downloadModal" role="dialog" aria-modal="true" aria-label="Плакат збережено">
+    <div class="modal-card">
+      <div style="font-size:2.6rem;">🎉</div>
+      <h2 style="margin-top:6px;">Плакат успішно збережено!</h2>
+      <p style="color:#475569;margin-top:6px;font-size:0.95rem;">
+        У справжньому AutoDraw файл автоматично потрапляє в папку <strong>«Завантаження» (Downloads)</strong>:
+      </p>
+      <div class="file-pill">🖼️ eco_plakat_autodraw.png</div>
+      <div>
+        <button class="btn btn-accent" id="toCertBtn">Отримати сертифікат 🏆</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      let score = 0;
+      let mistakes = 0;
+      let studentName = "";
+      let currentScreen = "welcome";
+
+      // Stage 1: Interface Explorer
+      const s1Questions = [
+        {
+          target: "autodraw",
+          prompt: "Знайди <strong>«розумний олівець»</strong>, який вгадує твій ескіз і пропонує готовий охайний малюнок."
+        },
+        {
+          target: "fill",
+          prompt: "Яким інструментом найшвидше <strong>залити кольором фон</strong> аркуша або розфарбувати середину фігури?"
+        },
+        {
+          target: "type",
+          prompt: "Натисни на інструмент, який додає на плакат <strong>заголовок або короткий текст</strong>."
+        },
+        {
+          target: "select",
+          prompt: "Яка кнопка дозволяє <strong>виділити, перемістити, збільшити або повернути</strong> готовий елемент?"
+        },
+        {
+          target: "menu",
+          prompt: "Де відкрити меню, щоб обрати вертикальний аркуш (<strong>Start Over</strong>) або зберегти файл (<strong>Download</strong>)?"
+        }
+      ];
+      let s1Index = 0;
+      let s1Locked = false;
+
+      // Stage 2: True / False
+      const s2Statements = [
+        {
+          text: "Вдалий плакат має великий зрозумілий заголовок і 1–3 чіткі ілюстрації, а не багато дрібного тексту.",
+          answer: true,
+          okMsg: "Правильно! Плакат має привертати увагу й легко читатися навіть здалеку.",
+          errMsg: "Насправді це правда: чим коротший заголовок і чіткіші малюнки, тим кращий плакат!"
+        },
+        {
+          text: "Фон аркуша в AutoDraw краще заливати інструментом Fill найпершим — до того, як малювати інші об'єкти.",
+          answer: true,
+          okMsg: "Точно! Тоді фон заллється одним кліком, і не доведеться зафарбовувати порожнини між малюнками.",
+          errMsg: "Це правда! Правило «спочатку фон» дуже економить час в AutoDraw."
+        },
+        {
+          text: "Світло-жовтий текст на білому фоні — найкращий вибір, бо він виглядає дуже контрастним.",
+          answer: false,
+          okMsg: "Молодець! Світлий текст на світлому фоні майже не видно — потрібні контрастні кольори.",
+          errMsg: "Ні, світло-жовтий на білому дуже важко прочитати! Обирай темний текст на світлому фоні або навпаки."
+        },
+        {
+          text: "AutoDraw автоматично зберігає плакат на комп'ютер, тому вкладку браузера можна просто закрити.",
+          answer: false,
+          okMsg: "Вірно! Якщо закрити вкладку без натискання ☰ → Download, малюнок зникне.",
+          errMsg: "Обережно! AutoDraw не має автозбереження — роботу обов'язково треба завантажити через ☰ → Download."
+        },
+        {
+          text: "Щоб зробити вертикальний аркуш для плаката, треба відкрити меню ☰ → Start Over і обрати вертикальну орієнтацію.",
+          answer: true,
+          okMsg: "Саме так! Крайній правий значок у Start Over створює класичний вертикальний аркуш.",
+          errMsg: "Це правда! Саме через ☰ → Start Over можна змінити форму полотна на вертикальну."
+        }
+      ];
+      let s2Index = 0;
+      let s2Locked = false;
+
+      // Stage 3: Poster Builder
+      const s3Steps = [
+        {
+          step: "orient",
+          prompt: "Крок 1: Зроби аркуш вертикальним, як справжній плакат! Натисни <strong>☰ Start Over (Вертикальний)</strong>."
+        },
+        {
+          step: "fill",
+          prompt: "Крок 2: Пам'ятаєш головне правило? Спочатку залий фон! Натисни <strong>🪣 Fill (Фон)</strong>."
+        },
+        {
+          step: "autodraw",
+          prompt: "Крок 3: Намалюй головну ілюстрацію! Натисни <strong>✨ AutoDraw (Ескіз)</strong>, а потім обери підказку вгорі."
+        },
+        {
+          step: "type",
+          prompt: "Крок 4: Додай яскравий контрастний заголовок! Натисни <strong>T Type (Заголовок)</strong>."
+        },
+        {
+          step: "download",
+          prompt: "Крок 5: Плакат готовий! Не забудь зберегти його на комп'ютер — натисни <strong>💾 ☰ → Download (PNG)</strong>."
+        }
+      ];
+      let s3Index = 0;
+      let waitingForDym = false;
+
+      // DOM refs
+      const scoreDisplay = document.getElementById("scoreDisplay");
+      const stageDisplay = document.getElementById("stageDisplay");
+
+      const screens = {
+        welcome: document.getElementById("screen-welcome"),
+        stage1: document.getElementById("screen-stage1"),
+        stage2: document.getElementById("screen-stage2"),
+        stage3: document.getElementById("screen-stage3"),
+        result: document.getElementById("screen-result")
+      };
+
+      const tabs = {
+        1: document.getElementById("tab-1"),
+        2: document.getElementById("tab-2"),
+        3: document.getElementById("tab-3")
+      };
+
+      function updateScore(delta) {
+        score = Math.max(0, score + delta);
+        scoreDisplay.textContent = score;
+      }
+
+      function setFeedback(id, type, html) {
+        const el = document.getElementById(id);
+        el.className = "feedback" + (type ? " " + type : "");
+        el.innerHTML = html;
+      }
+
+      function showScreen(name) {
+        currentScreen = name;
+        Object.keys(screens).forEach(k => screens[k].classList.toggle("hidden", k !== name));
+        [1, 2, 3].forEach(n => tabs[n].classList.remove("active", "done"));
+
+        if (name === "welcome") {
+          stageDisplay.textContent = "Старт";
+        } else if (name === "stage1") {
+          stageDisplay.textContent = "1 з 3";
+          tabs[1].classList.add("active");
+        } else if (name === "stage2") {
+          stageDisplay.textContent = "2 з 3";
+          tabs[1].classList.add("done");
+          tabs[2].classList.add("active");
+        } else if (name === "stage3") {
+          stageDisplay.textContent = "3 з 3";
+          tabs[1].classList.add("done");
+          tabs[2].classList.add("done");
+          tabs[3].classList.add("active");
+        } else if (name === "result") {
+          stageDisplay.textContent = "Фініш 🏆";
+          tabs[1].classList.add("done");
+          tabs[2].classList.add("done");
+          tabs[3].classList.add("done");
+        }
+      }
+
+      // ================= STAGE 1 =================
+      function initStage1() {
+        s1Index = 0;
+        s1Locked = false;
+        document.querySelectorAll(".ad-tool, .ad-hamburger").forEach(el => {
+          el.classList.remove("found", "wrong-hit", "shake");
+        });
+        renderS1();
+        setFeedback("s1Feedback", "", "<span>👆 Прочитай завдання вгорі й натисни на правильний інструмент.</span>");
+        showScreen("stage1");
+      }
+
+      function renderS1() {
+        document.getElementById("s1Counter").textContent = s1Index + 1;
+        document.getElementById("s1Prompt").innerHTML = s1Questions[s1Index].prompt;
+      }
+
+      function handleS1Click(el) {
+        if (s1Locked || currentScreen !== "stage1") return;
+        const chosen = el.dataset.tool;
+        const expected = s1Questions[s1Index].target;
+
+        if (chosen === expected) {
+          s1Locked = true;
+          updateScore(10);
+          el.classList.add("found");
+          setFeedback("s1Feedback", "ok", "<span>✅ Супер! +10 балів! Ти впізнав правильний інструмент!</span>");
+
+          setTimeout(() => {
+            s1Index++;
+            if (s1Index < s1Questions.length) {
+              s1Locked = false;
+              renderS1();
+              setFeedback("s1Feedback", "", "<span>👆 Шукаємо наступну кнопку!</span>");
+            } else {
+              setFeedback(
+                "s1Feedback",
+                "ok",
+                '<span>🎉 Чудово! Ти знаєш усі основні кнопки AutoDraw!</span><button class="btn btn-primary" id="toStage2Btn" style="padding:8px 16px;font-size:0.9rem;">Далі: Етап 2 ▶</button>'
+              );
+              document.getElementById("toStage2Btn").addEventListener("click", initStage2);
+            }
+          }, 800);
+        } else {
+          mistakes++;
+          el.classList.add("wrong-hit", "shake");
+          setFeedback("s1Feedback", "err", "<span>🤔 Не ця кнопка! Подивися на значок та англійську назву ще раз.</span>");
+          setTimeout(() => el.classList.remove("wrong-hit", "shake"), 520);
+        }
+      }
+
+      document.querySelectorAll(".ad-tool, .ad-hamburger").forEach(el => {
+        el.addEventListener("click", () => handleS1Click(el));
+      });
+
+      // ================= STAGE 2 =================
+      function initStage2() {
+        s2Index = 0;
+        s2Locked = false;
+        renderS2();
+        setFeedback("s2Feedback", "", "<span>🤔 Обери «Так» або «Ні»!</span>");
+        showScreen("stage2");
+      }
+
+      function renderS2() {
+        const item = s2Statements[s2Index];
+        document.getElementById("s2Counter").textContent = s2Index + 1;
+        document.getElementById("statementNum").textContent = `Твердження ${s2Index + 1} з ${s2Statements.length}`;
+        document.getElementById("statementText").textContent = item.text;
+        document.getElementById("btnTrue").disabled = false;
+        document.getElementById("btnFalse").disabled = false;
+
+        const dots = document.querySelectorAll("#tfDots .tf-dot");
+        dots.forEach((d, idx) => {
+          d.classList.remove("done", "current");
+          if (idx < s2Index) d.classList.add("done");
+          else if (idx === s2Index) d.classList.add("current");
+        });
+      }
+
+      function handleTF(userChoice) {
+        if (s2Locked || currentScreen !== "stage2") return;
+        const item = s2Statements[s2Index];
+        s2Locked = true;
+        document.getElementById("btnTrue").disabled = true;
+        document.getElementById("btnFalse").disabled = true;
+
+        if (userChoice === item.answer) {
+          updateScore(10);
+          const isLast = s2Index === s2Statements.length - 1;
+          const nextBtn = isLast
+            ? '<button class="btn btn-primary" id="s2NextBtn" style="padding:8px 16px;font-size:0.9rem;">Далі: Створи постер ▶</button>'
+            : '<button class="btn btn-primary" id="s2NextBtn" style="padding:8px 16px;font-size:0.9rem;">Наступне ▶</button>';
+
+          setFeedback("s2Feedback", "ok", `<span>✅ +10 балів! ${item.okMsg}</span>${nextBtn}`);
+          document.getElementById("s2NextBtn").addEventListener("click", () => {
+            s2Index++;
+            if (s2Index < s2Statements.length) {
+              s2Locked = false;
+              renderS2();
+              setFeedback("s2Feedback", "", "<span>🤔 Обери «Так» або «Ні»!</span>");
+            } else {
+              initStage3();
+            }
+          });
+        } else {
+          mistakes++;
+          document.getElementById("statementBox").classList.add("shake");
+          setFeedback("s2Feedback", "err", `<span>❌ ${item.errMsg} Спробуй обрати правильну відповідь!</span>`);
+          setTimeout(() => {
+            document.getElementById("statementBox").classList.remove("shake");
+            s2Locked = false;
+            document.getElementById("btnTrue").disabled = false;
+            document.getElementById("btnFalse").disabled = false;
+          }, 550);
+        }
+      }
+
+      document.getElementById("btnTrue").addEventListener("click", () => handleTF(true));
+      document.getElementById("btnFalse").addEventListener("click", () => handleTF(false));
+
+      // ================= STAGE 3 =================
+      function initStage3() {
+        s3Index = 0;
+        waitingForDym = false;
+
+        const canvas = document.getElementById("posterCanvas");
+        canvas.classList.remove("vertical", "eco-bg");
+        document.getElementById("posterPlaceholder").classList.remove("hidden");
+        document.getElementById("posterTitle").classList.add("hidden");
+        document.getElementById("posterSketch").classList.add("hidden");
+        document.getElementById("posterFinalArt").classList.add("hidden");
+        document.getElementById("posterTag").classList.add("hidden");
+        document.getElementById("dymBar").classList.add("hidden");
+
+        document.querySelectorAll(".sim-btn").forEach(b => b.classList.remove("done-step", "shake"));
+        updateS3UI();
+        setFeedback("s3Feedback", "", "<span>🛠️ Натискай інструменти по порядку — підказка завжди підкаже наступний крок!</span>");
+        showScreen("stage3");
+      }
+
+      function updateS3UI() {
+        document.getElementById("s3Prompt").innerHTML = s3Steps[s3Index].prompt;
+        for (let i = 0; i < s3Steps.length; i++) {
+          const chip = document.getElementById("chip-" + i);
+          chip.classList.remove("current", "done");
+          if (i < s3Index) chip.classList.add("done");
+          else if (i === s3Index) chip.classList.add("current");
+        }
+      }
+
+      function handleSimStep(stepKey, btnEl) {
+        if (currentScreen !== "stage3") return;
+
+        if (waitingForDym) {
+          setFeedback("s3Feedback", "err", "<span>👆 Спочатку обери правильний малюнок у смужці <strong>«Do you mean:»</strong> над аркушем!</span>");
+          return;
+        }
+
+        const expected = s3Steps[s3Index].step;
+        if (stepKey !== expected) {
+          mistakes++;
+          btnEl.classList.add("shake");
+          setFeedback("s3Feedback", "err", "<span>👀 Поглянь на підказку вгорі — зараз потрібен інший крок!</span>");
+          setTimeout(() => btnEl.classList.remove("shake"), 420);
+          return;
+        }
+
+        const canvas = document.getElementById("posterCanvas");
+        document.getElementById("posterPlaceholder").classList.add("hidden");
+
+        if (stepKey === "orient") {
+          updateScore(10);
+          btnEl.classList.add("done-step");
+          canvas.classList.add("vertical");
+          setFeedback("s3Feedback", "ok", "<span>✅ Чудово! Аркуш став вертикальним — як справжній плакат (+10 балів).</span>");
+          s3Index++;
+          updateS3UI();
+        } else if (stepKey === "fill") {
+          updateScore(10);
+          btnEl.classList.add("done-step");
+          canvas.classList.add("eco-bg");
+          setFeedback("s3Feedback", "ok", "<span>✅ Фон залито! Світлі кольори чудово пасують до екоплаката (+10 балів).</span>");
+          s3Index++;
+          updateS3UI();
+        } else if (stepKey === "autodraw") {
+          // Show rough sketch + "Do you mean:" bar
+          document.getElementById("posterSketch").classList.remove("hidden");
+          document.getElementById("dymBar").classList.remove("hidden");
+          waitingForDym = true;
+          document.getElementById("s3Prompt").innerHTML =
+            "Крок 3 (продовження): Ескіз готовий! Тепер обери відповідний малюнок у верхній смужці <strong>«Do you mean:»</strong>!";
+          setFeedback("s3Feedback", "", "<span>✨ Штучний інтелект вгадав твій ескіз! Натисни на правильний варіант у смужці вгорі.</span>");
+        } else if (stepKey === "type") {
+          updateScore(10);
+          btnEl.classList.add("done-step");
+          document.getElementById("posterTitle").classList.remove("hidden");
+          document.getElementById("posterTag").classList.remove("hidden");
+          setFeedback("s3Feedback", "ok", "<span>✅ Великий і контрастний заголовок додано! (+10 балів).</span>");
+          s3Index++;
+          updateS3UI();
+        } else if (stepKey === "download") {
+          updateScore(10);
+          btnEl.classList.add("done-step");
+          document.getElementById("chip-4").classList.remove("current");
+          document.getElementById("chip-4").classList.add("done");
+          document.getElementById("downloadModal").classList.remove("hidden");
+        }
+      }
+
+      document.querySelectorAll(".sim-btn").forEach(btn => {
+        btn.addEventListener("click", () => handleSimStep(btn.dataset.step, btn));
+      });
+
+      document.querySelectorAll(".dym-option").forEach(opt => {
+        opt.addEventListener("click", () => {
+          if (!waitingForDym) return;
+          if (opt.dataset.choice === "correct") {
+            waitingForDym = false;
+            updateScore(10);
+            document.getElementById("dymBar").classList.add("hidden");
+            document.getElementById("posterSketch").classList.add("hidden");
+            document.getElementById("posterFinalArt").classList.remove("hidden");
+            document.getElementById("sim-autodraw").classList.add("done-step");
+            setFeedback("s3Feedback", "ok", "<span>✅ Магія AutoDraw спрацювала! Ескіз став охайним малюнком (+10 балів).</span>");
+            s3Index++;
+            updateS3UI();
+          } else {
+            mistakes++;
+            opt.classList.add("shake");
+            setFeedback("s3Feedback", "err", "<span>😄 Це не зовсім підходить для екоплаката! Подивися на ескіз і обери планету з деревом.</span>");
+            setTimeout(() => opt.classList.remove("shake"), 420);
+          }
+        });
+      });
+
+      // ================= FINAL CERTIFICATE =================
+      document.getElementById("toCertBtn").addEventListener("click", () => {
+        document.getElementById("downloadModal").classList.add("hidden");
+
+        document.getElementById("certStudentName").textContent =
+          studentName ? studentName : "Учень / Учениця 5 класу";
+        document.getElementById("finalScore").textContent = `${score} / 150`;
+        document.getElementById("finalMistakes").textContent = mistakes;
+
+        let stars = "⭐⭐⭐";
+        let rank = "Майстер AutoDraw!";
+        if (mistakes >= 2 && mistakes <= 4) {
+          stars = "⭐⭐⭐";
+          rank = "Впевнений дизайнер!";
+        } else if (mistakes >= 5 && mistakes <= 8) {
+          stars = "⭐⭐";
+          rank = "Добрий дослідник!";
+        } else if (mistakes > 8) {
+          stars = "⭐";
+          rank = "Спробуй ще раз!";
+        }
+
+        document.getElementById("finalStars").textContent = stars;
+        document.getElementById("finalRank").textContent = rank;
+        showScreen("result");
+      });
+
+      // Start & Restart
+      document.getElementById("startBtn").addEventListener("click", () => {
+        studentName = document.getElementById("studentNameInput").value.trim();
+        score = 0;
+        mistakes = 0;
+        scoreDisplay.textContent = "0";
+        initStage1();
+      });
+
+      document.getElementById("restartBtn").addEventListener("click", () => {
+        score = 0;
+        mistakes = 0;
+        scoreDisplay.textContent = "0";
+        showScreen("welcome");
+      });
+    })();
+  </script>
+</body>
+</html>
