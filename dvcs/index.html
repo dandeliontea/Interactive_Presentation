@@ -1,0 +1,1734 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>yevhen-9a / my-site — Симулятор GitHub</title>
+  <style>
+    /* ==========================================================================
+       Світла тема в стилі GitHub (повністю автономна, без зовнішніх бібліотек)
+       ========================================================================== */
+    :root {
+      --bg-canvas: #f6f8fa;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f3f4f6;
+      --border-default: #d0d7de;
+      --border-muted: #e5e7eb;
+      --text-primary: #1f2328;
+      --text-secondary: #656d76;
+      --accent-blue: #0969da;
+      --accent-green: #1f883d;
+      --accent-green-hover: #1a7f37;
+      --accent-amber: #9a6700;
+      --accent-amber-bg: #fff8c5;
+      --accent-red: #cf222e;
+      --diff-add-bg: #dafbe1;
+      --diff-add-num: #aceebb;
+      --diff-del-bg: #ffebe9;
+      --diff-del-num: #ffcecb;
+      --radius-md: 8px;
+      --radius-sm: 6px;
+      --shadow-sm: 0 1px 2px rgba(31, 35, 40, 0.06);
+      --shadow-md: 0 8px 24px rgba(140, 149, 159, 0.2);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Шапка репозиторію */
+    .gh-header {
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-default);
+      padding: 12px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .gh-header-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .repo-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .repo-title .owner {
+      color: var(--accent-blue);
+      font-weight: 500;
+    }
+
+    .repo-title .slash {
+      color: var(--text-secondary);
+    }
+
+    .repo-badge {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      border: 1px solid var(--border-default);
+      border-radius: 999px;
+      padding: 1px 8px;
+      margin-left: 4px;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Кнопки у стилі GitHub */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: var(--font-sans);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-default);
+      background-color: #f6f8fa;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s;
+      user-select: none;
+    }
+
+    .btn:hover {
+      background-color: #f3f4f6;
+      border-color: #afb8c1;
+    }
+
+    .btn-primary {
+      background-color: var(--accent-green);
+      color: #ffffff;
+      border-color: rgba(31, 35, 40, 0.15);
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-green-hover);
+      border-color: rgba(31, 35, 40, 0.25);
+    }
+
+    .btn-danger-outline {
+      color: var(--accent-red);
+      background-color: var(--bg-surface);
+    }
+
+    .btn-danger-outline:hover {
+      background-color: var(--diff-del-bg);
+      border-color: var(--accent-red);
+    }
+
+    .btn-sm {
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+
+    /* Випадаючий список гілок */
+    .branch-menu-wrap {
+      position: relative;
+    }
+
+    .branch-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .branch-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      width: 290px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+      z-index: 50;
+      overflow: hidden;
+    }
+
+    .branch-dropdown.open {
+      display: block;
+    }
+
+    .branch-dropdown-header {
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      border-bottom: 1px solid var(--border-muted);
+      background-color: var(--bg-canvas);
+    }
+
+    .branch-list {
+      max-height: 190px;
+      overflow-y: auto;
+      list-style: none;
+    }
+
+    .branch-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border-muted);
+    }
+
+    .branch-item:hover {
+      background-color: var(--bg-canvas);
+    }
+
+    .branch-item.active {
+      font-weight: 600;
+      background-color: #ddf4ff;
+    }
+
+    .branch-item-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .branch-item-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .branch-create-box {
+      padding: 10px 12px;
+      background-color: var(--bg-canvas);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .branch-create-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-family: var(--font-sans);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    .input-field:focus {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px rgba(9, 105, 218, 0.15);
+    }
+
+    .inline-error {
+      font-size: 12px;
+      color: var(--accent-red);
+      display: none;
+    }
+
+    .inline-error.visible {
+      display: block;
+    }
+
+    /* Основна двоколонкова сітка */
+    .main-layout {
+      max-width: 1440px;
+      width: 100%;
+      margin: 16px auto;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+      gap: 16px;
+      flex: 1;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .main-layout {
+        grid-template-columns: 1fr;
+      }
+      .branch-dropdown {
+        right: auto;
+        left: 0;
+      }
+    }
+
+    /* Картки інтерфейсу */
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .card-header {
+      background-color: var(--bg-canvas);
+      border-bottom: 1px solid var(--border-default);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Вкладки (Код / Історія) */
+    .tabs {
+      display: flex;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tab-btn:hover {
+      background-color: rgba(208, 215, 222, 0.35);
+      color: var(--text-primary);
+    }
+
+    .tab-btn.active {
+      background-color: var(--bg-surface);
+      border-color: var(--border-default);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .count-pill {
+      background-color: rgba(175, 184, 193, 0.25);
+      color: var(--text-primary);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    /* Статус файлу */
+    .status-pill {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 3px 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-clean {
+      background-color: #dafbe1;
+      color: #116329;
+    }
+
+    .status-dirty {
+      background-color: var(--accent-amber-bg);
+      color: var(--accent-amber);
+    }
+
+    /* Кнопки-помічники над редактором */
+    .helpers-bar {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-muted);
+      background-color: #fbfcfd;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .helpers-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-right: 4px;
+    }
+
+    /* Редактор коду */
+    .editor-wrap {
+      position: relative;
+      display: flex;
+      background-color: var(--bg-surface);
+    }
+
+    .code-textarea {
+      width: 100%;
+      min-height: 360px;
+      padding: 14px 16px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text-primary);
+      border: none;
+      resize: vertical;
+      outline: none;
+      tab-size: 2;
+      white-space: pre;
+      overflow-x: auto;
+    }
+
+    /* Панель коміту */
+    .commit-panel {
+      border-top: 1px solid var(--border-default);
+      background-color: var(--bg-canvas);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .commit-panel-title {
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .commit-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .commit-row .input-field {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .commit-hint {
+      font-size: 12px;
+      color: var(--accent-amber);
+      display: none;
+    }
+
+    .commit-hint.visible {
+      display: block;
+    }
+
+    /* Вкладка Історії та Діффу */
+    .history-pane {
+      display: none;
+    }
+
+    .history-pane.active,
+    .code-pane.active {
+      display: block;
+    }
+
+    .code-pane {
+      display: none;
+    }
+
+    .commit-list {
+      list-style: none;
+      max-height: 260px;
+      overflow-y: auto;
+      border-bottom: 1px solid var(--border-default);
+    }
+
+    .commit-item {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: background-color 0.12s;
+    }
+
+    .commit-item:last-child {
+      border-bottom: none;
+    }
+
+    .commit-item:hover {
+      background-color: var(--bg-canvas);
+    }
+
+    .commit-item.selected {
+      background-color: #ddf4ff;
+    }
+
+    .commit-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .commit-msg {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 3px;
+      word-break: break-word;
+    }
+
+    .commit-meta {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .commit-hash {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-default);
+      padding: 1px 6px;
+      border-radius: 4px;
+      color: var(--accent-blue);
+    }
+
+    .branch-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* Блок Діффу */
+    .diff-section {
+      background-color: var(--bg-surface);
+    }
+
+    .diff-header {
+      padding: 10px 14px;
+      background-color: var(--bg-canvas);
+      border-bottom: 1px solid var(--border-default);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+
+    .diff-stats {
+      display: inline-flex;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+    }
+
+    .stat-add {
+      color: #1a7f37;
+    }
+
+    .stat-del {
+      color: #cf222e;
+    }
+
+    .diff-table-wrap {
+      max-height: 310px;
+      overflow: auto;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .diff-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .diff-table td {
+      padding: 2px 8px;
+      vertical-align: top;
+      white-space: pre;
+    }
+
+    .diff-num {
+      width: 38px;
+      text-align: right;
+      color: var(--text-secondary);
+      user-select: none;
+      border-right: 1px solid var(--border-muted);
+    }
+
+    .diff-sign {
+      width: 20px;
+      text-align: center;
+      user-select: none;
+      font-weight: 700;
+    }
+
+    .diff-line-add {
+      background-color: var(--diff-add-bg);
+    }
+
+    .diff-line-add .diff-num {
+      background-color: var(--diff-add-num);
+      color: #116329;
+    }
+
+    .diff-line-del {
+      background-color: var(--diff-del-bg);
+    }
+
+    .diff-line-del .diff-num {
+      background-color: var(--diff-del-num);
+      color: #82071e;
+    }
+
+    .diff-line-ctx {
+      color: var(--text-secondary);
+    }
+
+    /* Права колонка: прев'ю та граф */
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .preview-frame {
+      width: 100%;
+      height: 330px;
+      border: none;
+      display: block;
+      background-color: #ffffff;
+    }
+
+    .graph-wrap {
+      padding: 12px 14px;
+      overflow-x: auto;
+      background-color: var(--bg-surface);
+    }
+
+    .graph-hint {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .graph-node {
+      cursor: pointer;
+    }
+
+    .graph-node circle {
+      transition: r 0.15s, stroke-width 0.15s;
+    }
+
+    .graph-node:hover circle {
+      stroke-width: 4;
+    }
+
+    /* Компактна згортана шпаргалка внизу */
+    .cheatsheet-wrap {
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto 20px;
+      padding: 0 20px;
+    }
+
+    details.cheatsheet {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+    }
+
+    details.cheatsheet summary {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .cheatsheet-grid {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-muted);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 900px) {
+      .cheatsheet-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .cheatsheet-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .cheatsheet-item strong {
+      color: var(--text-primary);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    /* Сповіщення (Toast) */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background-color: #1f2328;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Вбудований діалог підтвердження (без window.confirm) */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background-color: rgba(31, 35, 40, 0.45);
+      z-index: 90;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      max-width: 420px;
+      width: 100%;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .modal-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .modal-text {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Верхня шапка репозиторію -->
+  <header class="gh-header">
+    <div class="gh-header-inner">
+      <div class="repo-title">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="#656d76" aria-hidden="true">
+          <path d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.249.249 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z"></path>
+        </svg>
+        <span class="owner">yevhen-9a</span>
+        <span class="slash">/</span>
+        <span>my-site</span>
+        <span class="repo-badge">Public</span>
+      </div>
+
+      <div class="header-controls">
+        <!-- Перемикач гілок у стилі GitHub -->
+        <div class="branch-menu-wrap" id="branchMenuWrap">
+          <button class="btn" id="branchToggleBtn" type="button" aria-expanded="false">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="#656d76" aria-hidden="true">
+              <path d="M9.5 3.25a2.25 2.25 0 1 1 3 2.122V6A2.5 2.5 0 0 1 10 8.5H6a1 1 0 0 0-1 1v1.128a2.251 2.251 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.5 0v1.836A2.493 2.493 0 0 1 6 7h4a1 1 0 0 0 1-1v-.628A2.25 2.25 0 0 1 9.5 3.25Zm-6 0a.75.75 0 1 0 1.5 0 .75.75 0 0 0-1.5 0Zm8.25-.75a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5ZM4.25 12a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Z"></path>
+            </svg>
+            <span class="branch-dot" id="currentBranchDot"></span>
+            <span id="currentBranchLabel" style="font-family: var(--font-mono);">main</span>
+            <span style="font-size: 10px; color: var(--text-secondary);">▼</span>
+          </button>
+
+          <div class="branch-dropdown" id="branchDropdown">
+            <div class="branch-dropdown-header">Перемкнути або створити гілку</div>
+            <ul class="branch-list" id="branchList"></ul>
+            <div class="branch-create-box">
+              <div class="branch-create-row">
+                <input
+                  type="text"
+                  id="newBranchInput"
+                  class="input-field"
+                  placeholder="Наприклад: new-design"
+                  autocomplete="off"
+                />
+                <button class="btn btn-primary btn-sm" id="createBranchBtn" type="button">
+                  Створити
+                </button>
+              </div>
+              <div class="inline-error" id="branchError"></div>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn-sm" id="resetBtn" type="button" title="Повернути початкові 2 коміти">
+          ↺ Скинути тренажер
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Основна робоча область -->
+  <main class="main-layout">
+
+    <!-- Ліва колонка: Редактор коду та Історія/Діфф -->
+    <section class="card">
+      <div class="card-header">
+        <div class="tabs">
+          <button class="tab-btn active" id="tabCodeBtn" type="button">
+            &lt;/&gt; index.html
+          </button>
+          <button class="tab-btn" id="tabHistoryBtn" type="button">
+            ⏱ Історія (History)
+            <span class="count-pill" id="historyCountPill">2</span>
+          </button>
+        </div>
+
+        <span class="status-pill status-clean" id="fileStatusPill">
+          ● Усі зміни збережено
+        </span>
+      </div>
+
+      <!-- Вкладка 1: Редактор коду -->
+      <div class="code-pane active" id="codePane">
+        <div class="helpers-bar">
+          <span class="helpers-label">Швидкі правки:</span>
+          <button class="btn btn-sm" id="helperColorBtn" type="button">🎨 Змінити колір акценту</button>
+          <button class="btn btn-sm" id="helperHobbyBtn" type="button">➕ Додати нове хобі</button>
+          <button class="btn btn-sm btn-danger-outline" id="helperBreakBtn" type="button">💥 Зламати стилі (видалити CSS)</button>
+        </div>
+
+        <div class="editor-wrap">
+          <textarea
+            id="codeEditor"
+            class="code-textarea"
+            spellcheck="false"
+            aria-label="Редактор файлу index.html"
+          ></textarea>
+        </div>
+
+        <div class="commit-panel">
+          <div class="commit-panel-title">
+            <span>Зберегти зміни у гілку <code id="commitBranchName" style="font-family: var(--font-mono); color: var(--accent-blue);">main</code></span>
+          </div>
+          <div class="commit-row">
+            <input
+              type="text"
+              id="commitMsgInput"
+              class="input-field"
+              placeholder="Наприклад: Змінив колір кнопки на зелений"
+              autocomplete="off"
+            />
+            <button class="btn btn-primary" id="commitBtn" type="button">
+              Зробити коміт (Commit changes)
+            </button>
+          </div>
+          <div class="commit-hint" id="commitHint"></div>
+        </div>
+      </div>
+
+      <!-- Вкладка 2: Історія та Діфф -->
+      <div class="history-pane" id="historyPane">
+        <ul class="commit-list" id="commitList"></ul>
+
+        <div class="diff-section" id="diffSection">
+          <div class="diff-header">
+            <div>
+              <strong>Діфф (різниця змін):</strong>
+              <span id="diffTitle" style="color: var(--text-secondary);">оберіть коміт вище</span>
+            </div>
+            <div class="diff-stats" id="diffStats"></div>
+          </div>
+          <div class="diff-table-wrap">
+            <table class="diff-table" id="diffTable"></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Права колонка: Живий перегляд та SVG-граф -->
+    <section class="right-column">
+      <!-- Блок 1: Попередній перегляд сайту -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            🌐 Живий перегляд сайту
+          </div>
+          <span class="status-pill status-clean" id="previewStatusBadge">
+            Збережений коміт
+          </span>
+        </div>
+        <iframe
+          id="previewFrame"
+          class="preview-frame"
+          title="Попередній перегляд сайту-візитки Євгена"
+          sandbox="allow-scripts"
+        ></iframe>
+      </div>
+
+      <!-- Блок 2: Інтерактивна схема гілок і комітів -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            🌿 Схема гілок і комітів
+          </div>
+          <span style="font-size: 12px; color: var(--text-secondary);">Натисніть на кружечок, щоб побачити діфф</span>
+        </div>
+        <div class="graph-wrap">
+          <svg id="gitGraphSvg" width="100%" height="150" role="img" aria-label="Схема гілок та комітів"></svg>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Компактна згортана шпаргалка -->
+  <div class="cheatsheet-wrap">
+    <details class="cheatsheet">
+      <summary>💡 Коротка шпаргалка: що означають ці терміни?</summary>
+      <div class="cheatsheet-grid">
+        <div class="cheatsheet-item">
+          <strong>Коміт (Commit)</strong>
+          Точка збереження вашого файлу з коротким підписом, щоб завжди пам’ятати, що саме змінилося.
+        </div>
+        <div class="cheatsheet-item">
+          <strong>Діфф (Diff)</strong>
+          Порівняння «було і стало»: червоним підсвічені видалені рядки, а зеленим — додані.
+        </div>
+        <div class="cheatsheet-item">
+          <strong>Роллбек (Rollback)</strong>
+          Безпечне повернення до старої робочої версії файлу, якщо нова правка щось зламала.
+        </div>
+        <div class="cheatsheet-item">
+          <strong>Гілка (Branch)</strong>
+          Окрема чернетка проєкту, де можна сміливо тестувати новий дизайн, не псуючи основний сайт у main.
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <!-- Сповіщення (Toast) -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Вбудований діалог при перемиканні гілки з незбереженими змінами -->
+  <div class="modal-backdrop" id="unsavedModal">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-title" id="modalTitle">Є незбережені зміни</div>
+      <div class="modal-text" id="modalText">
+        Ви відредагували <code>index.html</code>, але ще не зробили коміт. Якщо перемкнути гілку зараз, ці правки зникнуть.
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="modalCancelBtn" type="button">Залишитися</button>
+        <button class="btn btn-danger-outline" id="modalDiscardBtn" type="button">Скасувати правки й перейти</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       Початковий код для перших двох комітів у гілці main
+       ========================================================================== */
+    const INITIAL_CODE_V1 = `<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <title>Євген — Сайт-візитка</title>
+</head>
+<body>
+  <main>
+    <h1>Привіт! Я Євген</h1>
+    <p>Навчаюся у 9 класі та створюю свій перший сайт.</p>
+    <h2>Мої захоплення</h2>
+    <ul>
+      <li>Монтаж відео</li>
+      <li>Вебдизайн і ШІ</li>
+    </ul>
+  </main>
+</body>
+</html>`;
+
+    const INITIAL_CODE_V2 = `<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <title>Євген — Сайт-візитка</title>
+  <style>
+    :root { --accent: #0969da; }
+    body { font-family: system-ui, sans-serif; background: #f6f8fa; color: #1f2328; padding: 24px; }
+    .card { max-width: 520px; margin: 0 auto; background: #fff; padding: 22px; border-radius: 12px; border: 1px solid #d0d7de; }
+    h1 { margin: 0 0 8px; color: var(--accent); }
+    .tag { display: inline-block; background: #ddf4ff; color: var(--accent); padding: 4px 10px; border-radius: 99px; font-size: 13px; margin: 4px 4px 0 0; }
+    .box { margin-top: 14px; padding: 12px; background: #f6f8fa; border-left: 4px solid var(--accent); border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Привіт! Я Євген 👋</h1>
+    <p>Навчаюся у 9 класі. Люблю технології, дизайн та спорт.</p>
+    <div class="box">
+      <strong>⚽ Футбол:</strong> граю з друзями на полі та стежу за матчами Барселони.
+    </div>
+    <div style="margin-top: 12px;">
+      <span class="tag">🎬 Монтаж відео</span>
+      <span class="tag">💻 Вебдизайн і ШІ</span>
+    </div>
+  </div>
+</body>
+</html>`;
+
+    /* Палітра кольорів для гілок на графі */
+    const BRANCH_COLORS = ["#0969da", "#8250df", "#bf8700", "#1f883d", "#cf222e", "#0e8a8a"];
+
+    /* Глобальний стан тренажера */
+    let state = null;
+    let toastTimer = null;
+    let pendingAction = null;
+    let colorIndex = 0;
+
+    /* ==========================================================================
+       Ініціалізація стану
+       ========================================================================== */
+    function createInitialState() {
+      colorIndex = 0;
+      return {
+        commits: [
+          {
+            id: "a1c40f",
+            parentId: null,
+            message: "Початковий макет сайту-візитки Євгена",
+            code: INITIAL_CODE_V1,
+            time: "10:05",
+            branchName: "main"
+          },
+          {
+            id: "e4d9b1",
+            parentId: "a1c40f",
+            message: "Додано стилі та блок про футбол і матчі Барселони",
+            code: INITIAL_CODE_V2,
+            time: "10:12",
+            branchName: "main"
+          }
+        ],
+        branches: {
+          main: { head: "e4d9b1", color: BRANCH_COLORS[0] }
+        },
+        currentBranch: "main",
+        editorCode: INITIAL_CODE_V2,
+        selectedCommitId: "e4d9b1",
+        activeTab: "code"
+      };
+    }
+
+    /* ==========================================================================
+       Допоміжні функції для роботи з комітами та часом
+       ========================================================================== */
+    function getCommitById(id) {
+      return state.commits.find(c => c.id === id) || null;
+    }
+
+    function getCurrentHeadCommit() {
+      const headId = state.branches[state.currentBranch].head;
+      return getCommitById(headId);
+    }
+
+    function hasUnsavedChanges() {
+      return state.editorCode !== getCurrentHeadCommit().code;
+    }
+
+    function getBranchHistory(branchName) {
+      const result = [];
+      let curr = getCommitById(state.branches[branchName].head);
+      while (curr) {
+        result.push(curr);
+        curr = curr.parentId ? getCommitById(curr.parentId) : null;
+      }
+      return result;
+    }
+
+    function generateHash() {
+      const chars = "0123456789abcdef";
+      let hash = "";
+      for (let i = 0; i < 6; i++) {
+        hash += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return state.commits.some(c => c.id === hash) ? generateHash() : hash;
+    }
+
+    function getCurrentTime() {
+      const now = new Date();
+      return now.toTimeString().slice(0, 5);
+    }
+
+    function showToast(text) {
+      const toast = document.getElementById("toast");
+      toast.textContent = text;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 2800);
+    }
+
+    /* ==========================================================================
+       Чесний порядковий алгоритм порівняння (LCS — Longest Common Subsequence)
+       ========================================================================== */
+    function computeLineDiff(oldText, newText) {
+      const a = oldText ? oldText.split("\n") : [];
+      const b = newText ? newText.split("\n") : [];
+      const m = a.length;
+      const n = b.length;
+
+      // Таблиця динамічного програмування для LCS
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = m - 1; i >= 0; i--) {
+        for (let j = n - 1; j >= 0; j--) {
+          if (a[i] === b[j]) {
+            dp[i][j] = dp[i + 1][j + 1] + 1;
+          } else {
+            dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
+          }
+        }
+      }
+
+      // Відновлення списку змін
+      const rows = [];
+      let i = 0, j = 0;
+      let oldNum = 1, newNum = 1;
+      let added = 0, removed = 0;
+
+      while (i < m && j < n) {
+        if (a[i] === b[j]) {
+          rows.push({ type: "ctx", oldNum: oldNum++, newNum: newNum++, text: a[i] });
+          i++; j++;
+        } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+          rows.push({ type: "del", oldNum: oldNum++, newNum: "", text: a[i] });
+          removed++;
+          i++;
+        } else {
+          rows.push({ type: "add", oldNum: "", newNum: newNum++, text: b[j] });
+          added++;
+          j++;
+        }
+      }
+      while (i < m) {
+        rows.push({ type: "del", oldNum: oldNum++, newNum: "", text: a[i++] });
+        removed++;
+      }
+      while (j < n) {
+        rows.push({ type: "add", oldNum: "", newNum: newNum++, text: b[j++] });
+        added++;
+      }
+
+      return { rows, added, removed };
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    /* ==========================================================================
+       Рендеринг інтерфейсу
+       ========================================================================== */
+    function renderAll() {
+      renderBranchControls();
+      renderEditorAndStatus();
+      renderPreview();
+      renderHistory();
+      renderDiff();
+      renderGraph();
+      renderTabs();
+    }
+
+    function renderTabs() {
+      const isCode = state.activeTab === "code";
+      document.getElementById("tabCodeBtn").classList.toggle("active", isCode);
+      document.getElementById("tabHistoryBtn").classList.toggle("active", !isCode);
+      document.getElementById("codePane").classList.toggle("active", isCode);
+      document.getElementById("historyPane").classList.toggle("active", !isCode);
+
+      const historyLen = getBranchHistory(state.currentBranch).length;
+      document.getElementById("historyCountPill").textContent = historyLen;
+    }
+
+    function renderBranchControls() {
+      const branchObj = state.branches[state.currentBranch];
+      document.getElementById("currentBranchLabel").textContent = state.currentBranch;
+      document.getElementById("currentBranchDot").style.backgroundColor = branchObj.color;
+      document.getElementById("commitBranchName").textContent = state.currentBranch;
+
+      const listEl = document.getElementById("branchList");
+      listEl.innerHTML = "";
+
+      Object.keys(state.branches).forEach(name => {
+        const b = state.branches[name];
+        const li = document.createElement("li");
+        li.className = "branch-item" + (name === state.currentBranch ? " active" : "");
+        li.innerHTML = `
+          <span class="branch-item-left">
+            <span class="branch-dot" style="background:${b.color}"></span>
+            <span class="branch-item-name">${escapeHtml(name)}</span>
+          </span>
+          <span style="font-size:11px; color: var(--text-secondary);">
+            ${name === state.currentBranch ? "✓ активна" : ""}
+          </span>
+        `;
+        li.addEventListener("click", () => requestBranchSwitch(name));
+        listEl.appendChild(li);
+      });
+    }
+
+    function renderEditorAndStatus() {
+      const editor = document.getElementById("codeEditor");
+      if (editor.value !== state.editorCode) {
+        editor.value = state.editorCode;
+      }
+
+      const dirty = hasUnsavedChanges();
+      const statusPill = document.getElementById("fileStatusPill");
+      const previewBadge = document.getElementById("previewStatusBadge");
+
+      if (dirty) {
+        statusPill.className = "status-pill status-dirty";
+        statusPill.textContent = "● Є незбережені зміни";
+        previewBadge.className = "status-pill status-dirty";
+        previewBadge.textContent = "Чернетка (не закомічено)";
+      } else {
+        statusPill.className = "status-pill status-clean";
+        statusPill.textContent = "● Усі зміни збережено";
+        previewBadge.className = "status-pill status-clean";
+        previewBadge.textContent = `Збережений коміт (${getCurrentHeadCommit().id})`;
+      }
+    }
+
+    function renderPreview() {
+      const iframe = document.getElementById("previewFrame");
+      iframe.srcdoc = state.editorCode;
+    }
+
+    function renderHistory() {
+      const history = getBranchHistory(state.currentBranch);
+      const headId = state.branches[state.currentBranch].head;
+      const listEl = document.getElementById("commitList");
+      listEl.innerHTML = "";
+
+      history.forEach(commit => {
+        const li = document.createElement("li");
+        li.className = "commit-item" + (commit.id === state.selectedCommitId ? " selected" : "");
+        const branchColor = (state.branches[commit.branchName] && state.branches[commit.branchName].color) || "#0969da";
+        const isHead = commit.id === headId;
+
+        li.innerHTML = `
+          <div class="commit-info">
+            <div class="commit-msg">${escapeHtml(commit.message)}</div>
+            <div class="commit-meta">
+              <span class="commit-hash">${commit.id}</span>
+              <span class="branch-tag" style="background:${branchColor}">${escapeHtml(commit.branchName)}</span>
+              <span>🕒 ${commit.time}</span>
+              ${isHead ? '<span style="color:#1f883d;font-weight:600;">• актуальна версія</span>' : ""}
+            </div>
+          </div>
+          ${!isHead ? `<button class="btn btn-sm rollback-btn" type="button">↺ Відновити цю версію (Роллбек)</button>` : ""}
+        `;
+
+        li.addEventListener("click", (e) => {
+          if (e.target.closest(".rollback-btn")) return;
+          state.selectedCommitId = commit.id;
+          renderHistory();
+          renderDiff();
+          renderGraph();
+        });
+
+        const rbBtn = li.querySelector(".rollback-btn");
+        if (rbBtn) {
+          rbBtn.addEventListener("click", () => performRollback(commit));
+        }
+
+        listEl.appendChild(li);
+      });
+    }
+
+    function renderDiff() {
+      const commit = getCommitById(state.selectedCommitId);
+      const titleEl = document.getElementById("diffTitle");
+      const statsEl = document.getElementById("diffStats");
+      const tableEl = document.getElementById("diffTable");
+
+      if (!commit) {
+        titleEl.textContent = "оберіть коміт вище";
+        statsEl.innerHTML = "";
+        tableEl.innerHTML = "";
+        return;
+      }
+
+      const parent = commit.parentId ? getCommitById(commit.parentId) : null;
+      const oldCode = parent ? parent.code : "";
+      const { rows, added, removed } = computeLineDiff(oldCode, commit.code);
+
+      titleEl.textContent = `${commit.id} — «${commit.message}»`;
+      statsEl.innerHTML = `<span class="stat-add">+${added}</span> <span class="stat-del">-${removed}</span>`;
+
+      let html = "";
+      rows.forEach(r => {
+        const cls = r.type === "add" ? "diff-line-add" : r.type === "del" ? "diff-line-del" : "diff-line-ctx";
+        const sign = r.type === "add" ? "+" : r.type === "del" ? "-" : " ";
+        html += `<tr class="${cls}">
+          <td class="diff-num">${r.oldNum}</td>
+          <td class="diff-num">${r.newNum}</td>
+          <td class="diff-sign">${sign}</td>
+          <td>${escapeHtml(r.text)}</td>
+        </tr>`;
+      });
+      tableEl.innerHTML = html;
+    }
+
+    /* ==========================================================================
+       Інтерактивний SVG-граф гілок та комітів
+       ========================================================================== */
+    function renderGraph() {
+      const svg = document.getElementById("gitGraphSvg");
+      const branchNames = Object.keys(state.branches);
+      const laneSpacing = 48;
+      const colSpacing = 76;
+      const padX = 44;
+      const padY = 44;
+
+      const width = Math.max(460, padX * 2 + (state.commits.length - 1) * colSpacing + 40);
+      const height = Math.max(125, padY * 2 + (branchNames.length - 1) * laneSpacing + 22);
+
+      svg.setAttribute("width", width);
+      svg.setAttribute("height", height);
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+
+      // Координати кожного коміту
+      const coords = {};
+      state.commits.forEach((c, idx) => {
+        const lane = Math.max(0, branchNames.indexOf(c.branchName));
+        coords[c.id] = {
+          x: padX + idx * colSpacing,
+          y: padY + lane * laneSpacing,
+          color: (state.branches[c.branchName] && state.branches[c.branchName].color) || "#0969da"
+        };
+      });
+
+      let svgHtml = "";
+
+      // Горизонтальні напрямні лінії для гілок
+      branchNames.forEach((bName, idx) => {
+        const y = padY + idx * laneSpacing;
+        svgHtml += `<line x1="12" y1="${y}" x2="${width - 12}" y2="${y}" stroke="#f0f2f4" stroke-width="2" />`;
+      });
+
+      // Лінії зв'язку (parent -> child)
+      state.commits.forEach(c => {
+        if (!c.parentId || !coords[c.parentId]) return;
+        const p = coords[c.parentId];
+        const curr = coords[c.id];
+        const midX = (p.x + curr.x) / 2;
+        const d = `M ${p.x} ${p.y} C ${midX} ${p.y}, ${midX} ${curr.y}, ${curr.x} ${curr.y}`;
+        svgHtml += `<path d="${d}" fill="none" stroke="${curr.color}" stroke-width="3" opacity="0.85" />`;
+      });
+
+      // Кружечки комітів та підписи
+      state.commits.forEach(c => {
+        const pos = coords[c.id];
+        const isSelected = c.id === state.selectedCommitId;
+
+        // Знаходимо, які гілки зараз вказують на цей коміт
+        const headsHere = branchNames.filter(b => state.branches[b].head === c.id);
+
+        svgHtml += `<g class="graph-node" data-id="${c.id}">`;
+        if (isSelected) {
+          svgHtml += `<circle cx="${pos.x}" cy="${pos.y}" r="14" fill="${pos.color}" opacity="0.18" />`;
+        }
+        svgHtml += `
+          <circle cx="${pos.x}" cy="${pos.y}" r="8" fill="#ffffff" stroke="${pos.color}" stroke-width="${isSelected ? 4 : 3}" />
+          <text x="${pos.x}" y="${pos.y + 22}" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#656d76">${c.id}</text>
+          <title>${escapeHtml(c.id)}: ${escapeHtml(c.message)}</title>
+        `;
+
+        // Плашки назв гілок над HEAD-комітом
+        headsHere.forEach((bName, bIdx) => {
+          const bColor = state.branches[bName].color;
+          const isCurrent = bName === state.currentBranch;
+          const labelY = pos.y - 16 - bIdx * 18;
+          const textWidth = Math.max(40, bName.length * 7 + 14);
+          svgHtml += `
+            <rect x="${pos.x - textWidth / 2}" y="${labelY - 12}" width="${textWidth}" height="16" rx="8"
+              fill="${bColor}" opacity="${isCurrent ? 1 : 0.72}" />
+            <text x="${pos.x}" y="${labelY}" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" font-weight="700" fill="#ffffff">${escapeHtml(bName)}</text>
+          `;
+        });
+
+        svgHtml += `</g>`;
+      });
+
+      svg.innerHTML = svgHtml;
+
+      // Клік по кружечку відкриває діфф цього коміту
+      svg.querySelectorAll(".graph-node").forEach(node => {
+        node.addEventListener("click", () => {
+          state.selectedCommitId = node.getAttribute("data-id");
+          state.activeTab = "history";
+          renderTabs();
+          renderHistory();
+          renderDiff();
+          renderGraph();
+        });
+      });
+    }
+
+    /* ==========================================================================
+       Дії користувача: Коміт, Роллбек, Гілки, Швидкі правки
+       ========================================================================== */
+    function handleCommit() {
+      const msgInput = document.getElementById("commitMsgInput");
+      const hintEl = document.getElementById("commitHint");
+      const message = msgInput.value.trim();
+
+      if (!hasUnsavedChanges()) {
+        hintEl.textContent = "Спочатку внесіть хоча б одну зміну в код файлу index.html.";
+        hintEl.classList.add("visible");
+        return;
+      }
+
+      if (!message) {
+        hintEl.textContent = "Додайте короткий опис коміту, щоб потім знати, що саме змінилося.";
+        hintEl.classList.add("visible");
+        msgInput.focus();
+        return;
+      }
+
+      hintEl.classList.remove("visible");
+
+      const newCommit = {
+        id: generateHash(),
+        parentId: state.branches[state.currentBranch].head,
+        message: message,
+        code: state.editorCode,
+        time: getCurrentTime(),
+        branchName: state.currentBranch
+      };
+
+      state.commits.push(newCommit);
+      state.branches[state.currentBranch].head = newCommit.id;
+      state.selectedCommitId = newCommit.id;
+      msgInput.value = "";
+
+      renderAll();
+      showToast(`Коміт ${newCommit.id} збережено у гілку ${state.currentBranch}`);
+    }
+
+    function performRollback(targetCommit) {
+      const rollbackCommit = {
+        id: generateHash(),
+        parentId: state.branches[state.currentBranch].head,
+        message: `Роллбек: відновлено версію ${targetCommit.id}`,
+        code: targetCommit.code,
+        time: getCurrentTime(),
+        branchName: state.currentBranch
+      };
+
+      state.commits.push(rollbackCommit);
+      state.branches[state.currentBranch].head = rollbackCommit.id;
+      state.editorCode = rollbackCommit.code;
+      state.selectedCommitId = rollbackCommit.id;
+
+      renderAll();
+      showToast(`Відновлено версію ${targetCommit.id} (новий коміт ${rollbackCommit.id})`);
+    }
+
+    function requestBranchSwitch(targetBranch) {
+      closeBranchDropdown();
+      if (targetBranch === state.currentBranch) return;
+
+      if (hasUnsavedChanges()) {
+        pendingAction = () => switchBranchNow(targetBranch);
+        document.getElementById("unsavedModal").classList.add("open");
+      } else {
+        switchBranchNow(targetBranch);
+      }
+    }
+
+    function switchBranchNow(targetBranch) {
+      state.currentBranch = targetBranch;
+      const headCommit = getCurrentHeadCommit();
+      state.editorCode = headCommit.code;
+      state.selectedCommitId = headCommit.id;
+      document.getElementById("commitHint").classList.remove("visible");
+      renderAll();
+      showToast(`Перемкнуто на гілку ${targetBranch}`);
+    }
+
+    function handleCreateBranch() {
+      const input = document.getElementById("newBranchInput");
+      const errEl = document.getElementById("branchError");
+      const rawName = input.value.trim().toLowerCase().replace(/\s+/g, "-");
+
+      if (!rawName) {
+        errEl.textContent = "Введіть назву нової гілки, наприклад: new-design";
+        errEl.classList.add("visible");
+        return;
+      }
+
+      if (!/^[a-z0-9-_]+$/.test(rawName)) {
+        errEl.textContent = "Використовуйте англійські літери, цифри та дефіс.";
+        errEl.classList.add("visible");
+        return;
+      }
+
+      if (state.branches[rawName]) {
+        errEl.textContent = `Гілка «${rawName}» уже існує.`;
+        errEl.classList.add("visible");
+        return;
+      }
+
+      errEl.classList.remove("visible");
+
+      const createFn = () => {
+        const nextColor = BRANCH_COLORS[Object.keys(state.branches).length % BRANCH_COLORS.length];
+        state.branches[rawName] = {
+          head: state.branches[state.currentBranch].head,
+          color: nextColor
+        };
+        state.currentBranch = rawName;
+        state.editorCode = getCurrentHeadCommit().code;
+        state.selectedCommitId = getCurrentHeadCommit().id;
+        input.value = "";
+        closeBranchDropdown();
+        renderAll();
+        showToast(`Створено та обрано гілку ${rawName}`);
+      };
+
+      if (hasUnsavedChanges()) {
+        closeBranchDropdown();
+        pendingAction = createFn;
+        document.getElementById("unsavedModal").classList.add("open");
+      } else {
+        createFn();
+      }
+    }
+
+    function closeBranchDropdown() {
+      document.getElementById("branchDropdown").classList.remove("open");
+      document.getElementById("branchToggleBtn").setAttribute("aria-expanded", "false");
+    }
+
+    /* Кнопки-помічники для швидкого тестування */
+    const ACCENT_PALETTE = ["#1f883d", "#8250df", "#d97706", "#cf222e", "#0969da"];
+
+    function helperChangeColor() {
+      const nextColor = ACCENT_PALETTE[colorIndex % ACCENT_PALETTE.length];
+      colorIndex++;
+
+      if (state.editorCode.includes("--accent:")) {
+        state.editorCode = state.editorCode.replace(/--accent:\s*#[0-9a-fA-F]{3,6}/, `--accent: ${nextColor}`);
+      } else if (state.editorCode.includes("</head>")) {
+        state.editorCode = state.editorCode.replace(
+          "</head>",
+          `  <style>h1 { color: ${nextColor}; }</style>\n</head>`
+        );
+      }
+      document.getElementById("commitMsgInput").value = `Змінив колір акценту на ${nextColor}`;
+      renderEditorAndStatus();
+      renderPreview();
+    }
+
+    function helperAddHobby() {
+      const tagSnippet = `      <span class="tag">🎮 Ігри та кіберспорт</span>`;
+      if (state.editorCode.includes("Вебдизайн і ШІ</span>")) {
+        state.editorCode = state.editorCode.replace(
+          "Вебдизайн і ШІ</span>",
+          `Вебдизайн і ШІ</span>\n${tagSnippet}`
+        );
+      } else if (state.editorCode.includes("</ul>")) {
+        state.editorCode = state.editorCode.replace("</ul>", "      <li>Ігри та кіберспорт</li>\n    </ul>");
+      } else {
+        state.editorCode += `\n<!-- Нове хобі -->\n<p>🎮 Ігри та кіберспорт</p>`;
+      }
+      document.getElementById("commitMsgInput").value = "Додав нове хобі у візитку";
+      renderEditorAndStatus();
+      renderPreview();
+    }
+
+    function helperBreakStyles() {
+      if (/<style>[\s\S]*?<\/style>/.test(state.editorCode)) {
+        state.editorCode = state.editorCode.replace(/\s*<style>[\s\S]*?<\/style>/, "");
+        document.getElementById("commitMsgInput").value = "Випадково видалив стилі CSS";
+        renderEditorAndStatus();
+        renderPreview();
+      } else {
+        showToast("Блок <style> уже відсутній у поточному коді");
+      }
+    }
+
+    /* ==========================================================================
+       Прив'язка подій
+       ========================================================================== */
+    function bindEvents() {
+      document.getElementById("tabCodeBtn").addEventListener("click", () => {
+        state.activeTab = "code";
+        renderTabs();
+      });
+
+      document.getElementById("tabHistoryBtn").addEventListener("click", () => {
+        state.activeTab = "history";
+        renderTabs();
+        renderHistory();
+        renderDiff();
+      });
+
+      document.getElementById("codeEditor").addEventListener("input", (e) => {
+        state.editorCode = e.target.value;
+        document.getElementById("commitHint").classList.remove("visible");
+        renderEditorAndStatus();
+        renderPreview();
+      });
+
+      document.getElementById("commitBtn").addEventListener("click", handleCommit);
+      document.getElementById("commitMsgInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") handleCommit();
+      });
+
+      document.getElementById("helperColorBtn").addEventListener("click", helperChangeColor);
+      document.getElementById("helperHobbyBtn").addEventListener("click", helperAddHobby);
+      document.getElementById("helperBreakBtn").addEventListener("click", helperBreakStyles);
+
+      // Меню гілок
+      const branchBtn = document.getElementById("branchToggleBtn");
+      const branchDropdown = document.getElementById("branchDropdown");
+      branchBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const isOpen = branchDropdown.classList.toggle("open");
+        branchBtn.setAttribute("aria-expanded", String(isOpen));
+        document.getElementById("branchError").classList.remove("visible");
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!document.getElementById("branchMenuWrap").contains(e.target)) {
+          closeBranchDropdown();
+        }
+      });
+
+      document.getElementById("createBranchBtn").addEventListener("click", handleCreateBranch);
+      document.getElementById("newBranchInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") handleCreateBranch();
+      });
+
+      // Модальне вікно незбережених змін
+      document.getElementById("modalCancelBtn").addEventListener("click", () => {
+        pendingAction = null;
+        document.getElementById("unsavedModal").classList.remove("open");
+      });
+
+      document.getElementById("modalDiscardBtn").addEventListener("click", () => {
+        document.getElementById("unsavedModal").classList.remove("open");
+        if (pendingAction) {
+          const fn = pendingAction;
+          pendingAction = null;
+          fn();
+        }
+      });
+
+      // Скидання тренажера
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        state = createInitialState();
+        document.getElementById("commitMsgInput").value = "";
+        document.getElementById("commitHint").classList.remove("visible");
+        renderAll();
+        showToast("Тренажер повернуто до початкового стану");
+      });
+    }
+
+    // Запуск після завантаження сторінки
+    window.addEventListener("DOMContentLoaded", () => {
+      state = createInitialState();
+      bindEvents();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
